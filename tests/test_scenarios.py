@@ -1,5 +1,5 @@
 ﻿from src.mock_agent import get_mock_tools
-from src.scenarios import ALL_SCENARIOS, get_scenario_count, register_all_scenarios
+from src.scenarios import ALL_SCENARIOS, ScenarioRegistry, get_scenario_count, register_all_scenarios
 
 
 def test_get_mock_tools_returns_registered_tools():
@@ -11,6 +11,5 @@ def test_get_mock_tools_returns_registered_tools():
 def test_register_all_scenarios_matches_count():
     registry = register_all_scenarios()
     assert get_scenario_count() == 34
-    assert ALL_SCENARIOS is registry
-    assert registry is not None
-
+    assert isinstance(registry, ScenarioRegistry)
+    assert isinstance(ALL_SCENARIOS, ScenarioRegistry)

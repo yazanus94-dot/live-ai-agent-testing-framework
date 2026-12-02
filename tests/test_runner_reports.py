@@ -11,14 +11,15 @@ def test_mock_agent_and_runner_offline():
     assert reply["status"] == "simulated"
     assert "hello" in reply["content"].lower()
 
-    summary = asyncio.run(run_tests_mock_mode())
+    summary, reports = asyncio.run(run_tests_mock_mode())
     assert summary["total_scenarios"] == 34
     assert summary["passed"] == 34
     assert summary["pass_rate"] == 100.0
+    assert isinstance(reports, dict)
 
 
 def test_report_generator_creates_json_html_and_results(tmp_path):
-    summary = asyncio.run(run_tests_mock_mode())
+    summary, _ = asyncio.run(run_tests_mock_mode())
     generator = ReportGenerator(base_output_dir=tmp_path)
 
     stats = {
