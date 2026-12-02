@@ -42,8 +42,13 @@ dev = [
 "Bug Tracker" = "https://github.com/yazanus94-dot/live-ai-agent-testing-framework/issues"
 "Documentation" = "https://github.com/yazanus94-dot/live-ai-agent-testing-framework/blob/main/docs/DEVELOPMENT.md"
 
+[project.scripts]
+agent-test = "src.cli:main"
+
 [tool.setuptools.packages.find]
-include = ["src*"]
+where = ["src"]
+include = ["*"]
+exclude = ["src"]
 
 [tool.vercel]
 entrypoint = "app:app"
