@@ -47,4 +47,3 @@ include = ["src*"]
 
 [tool.vercel]
 entrypoint = "app:app"
-
