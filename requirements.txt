@@ -22,3 +22,4 @@ pytest
 pytest-cov
 pytest-timeout
 jinja2
+fastapi
