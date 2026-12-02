@@ -44,3 +44,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["src*"]
+
+[tool.vercel]
+entrypoint = "your_package.api:app"
+
