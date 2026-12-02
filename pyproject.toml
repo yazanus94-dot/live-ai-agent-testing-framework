@@ -46,5 +46,5 @@ dev = [
 include = ["src*"]
 
 [tool.vercel]
-entrypoint = "your_package.api:app"
+entrypoint = "app:app"
 
