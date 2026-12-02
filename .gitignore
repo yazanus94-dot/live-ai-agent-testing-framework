@@ -18,3 +18,4 @@ reports/*.html
 
 artifacts/
 test_results/
+.vercel
