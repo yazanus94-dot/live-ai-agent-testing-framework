@@ -277,7 +277,7 @@ class TestRunner:
         html_report = self._generate_html_report(report)
 
         return {
-            "json": json.dumps(report, indent=2),
+            "json": json.dumps(report, indent=2, default=lambda o: o.__dict__ if hasattr(o, "__dict__") else str(o)),
             "html": html_report,
             "stats": self.stats.__dict__,
         }
@@ -441,4 +441,5 @@ async def run_tests_live_mode() -> Dict[str, Any]:
     reports = runner.generate_report()
 
     return result, reports
+
 
