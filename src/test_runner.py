@@ -242,14 +242,27 @@ class TestRunner:
         if result.get("status") == "error":
             return "error", f"Agent execution error: {result.get('error')}", expected, actual
 
-        # Required tools must be called.
+        # Tool-call validation
         if required:
             missing = [t for t in required if t not in called_names]
             if missing:
                 return "fail", f"Missing required tool calls: {missing}", expected, actual
-            # Wrong/unknown tool names in actual calls are not allowed when they don't satisfy required.
-            [n for n in called_names if n not in required]
-            # extra tools are tolerated only if they are known; incorrect tool selection is a fail when required tool absent handled above.
+            unexpected = [n for n in called_names if n not in required]
+            if unexpected:
+                return "fail", f"Unexpected tool calls: {unexpected}", expected, actual
+        # Reject unknown tools / invalid arguments captured from execution
+        for tc in tool_calls:
+            if not isinstance(tc, dict):
+                continue
+            err = str(tc.get("error") or "")
+            name = tc.get("name")
+            if err.startswith("Unknown tool"):
+                return "fail", f"Unknown tool called: {name}", expected, actual
+            if err:
+                return "fail", f"Invalid tool call for {name}: {err}", expected, actual
+        if not required and called_names:
+            # No tools were required/expected for this scenario.
+            return "fail", f"Unexpected tool calls: {called_names}", expected, actual
 
         # Keyword expectations (positive signal).
         if scenario.expected_keywords:

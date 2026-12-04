@@ -267,11 +267,15 @@ class LiveAgent(Agent):
                     "error_type": err_type,
                     "prompt": prompt,
                     "tool_calls": tool_records,
-                    "usage": {
-                        "prompt_tokens": prompt_tokens,
-                        "completion_tokens": completion_tokens,
-                        "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
-                    },
+                    "usage": (
+                        {
+                            "prompt_tokens": prompt_tokens,
+                            "completion_tokens": completion_tokens,
+                            "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
+                        }
+                        if usage_seen
+                        else None
+                    ),
                     "latency_ms": (time.perf_counter() - started) * 1000,
                     "model": model_name,
                     "steps": steps_used,
@@ -356,11 +360,15 @@ class LiveAgent(Agent):
             "error_type": "max_steps_exceeded",
             "prompt": prompt,
             "tool_calls": tool_records,
-            "usage": {
-                "prompt_tokens": prompt_tokens,
-                "completion_tokens": completion_tokens,
-                "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
-            },
+            "usage": (
+                {
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
+                }
+                if usage_seen
+                else None
+            ),
             "latency_ms": (time.perf_counter() - started) * 1000,
             "model": model_name,
             "steps": steps_used,

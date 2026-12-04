@@ -114,18 +114,17 @@ async def run_command(args):
         from .agent import LiveAgent
 
         config = Config.load()
-
         if not config.api_key:
-            print("[WARN] No OPENAI_API_KEY set in environment.")
-            print("   Using mock mode instead...")
-            mock_mode = True
-            agent = MockAgent("Mock Agent", instructions="You are a test agent.")
-        else:
-            agent = LiveAgent(
-                name="Live Agent",
-                instructions=getattr(config, "instructions", None) or "You are a helpful AI assistant.",
-            )
+            print("[ERROR] Live mode requested but OPENAI_API_KEY is not configured.")
+            print("Set it with: $env:OPENAI_API_KEY='your-key' (PowerShell) or export OPENAI_API_KEY='your-key' (bash)")
+            raise SystemExit(2)
+        mock_mode = False
+        agent = LiveAgent(
+            name="Live Agent",
+            instructions=getattr(config, "instructions", None) or "You are a helpful AI assistant.",
+        )
     else:
+        mock_mode = True
         agent = MockAgent("Mock Agent", instructions="Test agent")
 
     runner = TestRunner(

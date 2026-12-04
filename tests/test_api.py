@@ -25,3 +25,37 @@ def test_run_test_mock_subset():
     assert body["mode"] == "mock"
     assert body["selected_scenarios"] == 1
     assert body["summary"]["total_scenarios"] == 1
+
+
+def test_run_test_unknown_scenario_returns_404():
+    r = client.post("/run-test", json={"use_mock": True, "scenario_names": ["nope_scenario"]})
+    assert r.status_code == 404
+
+
+def test_run_test_invalid_payload_422():
+    r = client.post("/run-test", json={"use_mock": "not-bool"})
+    assert r.status_code == 422
+
+
+def test_run_test_live_missing_credentials_400():
+    import os
+
+    old = os.environ.pop("OPENAI_API_KEY", None)
+    try:
+        r = client.post("/run-test", json={"use_mock": False, "scenario_names": ["basic_greeting"]})
+    finally:
+        if old is not None:
+            os.environ["OPENAI_API_KEY"] = old
+    assert r.status_code == 400
+    assert "OPENAI_API_KEY" in r.json()["detail"]
+
+
+def test_run_test_reports_actual_failure_outcome():
+    # pick a scenario that requires a tool but mock agent won't call it unless prompted
+    r = client.post("/run-test", json={"use_mock": True, "scenario_names": ["simple_math"], "max_parallel": 1})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["summary"]["total_scenarios"] == 1
+    # should not be reported as passed when required tool is missing
+    assert body["summary"]["failed"] == 1 or body["summary"]["errors"] == 1
+    assert body["results"][0]["status"] in ("fail", "error")
