@@ -214,6 +214,7 @@ class LiveAgent(Agent):
         prompt_tokens = 0
         completion_tokens = 0
         total_tokens = 0
+        usage_seen = False
         model_name = self.config.model
         steps_used = 0
 
@@ -278,6 +279,7 @@ class LiveAgent(Agent):
 
             usage = getattr(response, "usage", None)
             if usage is not None:
+                usage_seen = True
                 prompt_tokens += int(getattr(usage, "prompt_tokens", 0) or 0)
                 completion_tokens += int(getattr(usage, "completion_tokens", 0) or 0)
                 total_tokens += int(getattr(usage, "total_tokens", 0) or 0)
@@ -323,6 +325,15 @@ class LiveAgent(Agent):
 
             content = message.content or ""
             messages.append(assistant_msg)
+            usage_payload = (
+                {
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
+                }
+                if usage_seen
+                else None
+            )
             return {
                 "agent": self.name,
                 "status": "complete",
@@ -330,11 +341,7 @@ class LiveAgent(Agent):
                 "content": content,
                 "prompt": prompt,
                 "tool_calls": tool_records,
-                "usage": {
-                    "prompt_tokens": prompt_tokens,
-                    "completion_tokens": completion_tokens,
-                    "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
-                },
+                "usage": usage_payload,
                 "latency_ms": (time.perf_counter() - started) * 1000,
                 "model": model_name,
                 "steps": steps_used,

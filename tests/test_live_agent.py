@@ -142,3 +142,98 @@ def test_live_agent_max_steps_enforced():
     result = asyncio.run(agent.run("loop", tools=[tool], max_steps=2))
     assert result["status"] == "error"
     assert result["error_type"] == "max_steps_exceeded"
+
+
+class FakeErrorCompletions:
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    async def create(self, **kwargs):
+        self.calls.append(kwargs)
+        raise self.exc
+
+
+class FakeErrorClient:
+    def __init__(self, exc):
+        self.chat = SimpleNamespace(completions=FakeErrorCompletions(exc))
+
+
+def test_live_agent_sequential_two_tool_calls():
+    # 1) model asks for calculator, 2) model asks for search, 3) final answer
+    tc1 = SimpleNamespace(id="call_calc", function=SimpleNamespace(name="calculator", arguments='{"expression":"2+2"}'))
+    tc2 = SimpleNamespace(id="call_search", function=SimpleNamespace(name="search", arguments='{"query":"4"}'))
+    client = FakeClient(
+        [
+            _resp(content=None, tool_calls=[tc1], prompt_tokens=1, completion_tokens=1, total_tokens=2),
+            _resp(content=None, tool_calls=[tc2], prompt_tokens=2, completion_tokens=1, total_tokens=3),
+            _resp(
+                content="Done: 4 and search results.",
+                tool_calls=None,
+                prompt_tokens=3,
+                completion_tokens=2,
+                total_tokens=5,
+            ),
+        ]
+    )
+    agent = LiveAgent(name="live", client=client)
+    agent.config.api_key = "test-key"
+    tools = [
+        ToolDefinition(
+            name="calculator",
+            description="calc",
+            parameters={"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]},
+            execute=lambda args: {"result": 4},
+        ),
+        ToolDefinition(
+            name="search",
+            description="search",
+            parameters={"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+            execute=lambda args: {"results": ["r"]},
+        ),
+    ]
+    result = asyncio.run(agent.run("do steps", tools=tools, max_steps=5))
+    assert result["status"] == "complete"
+    assert [c["name"] for c in result["tool_calls"]] == ["calculator", "search"]
+    assert [c["id"] for c in result["tool_calls"]] == ["call_calc", "call_search"]
+    # second request contains tool result for call_calc
+    msgs2 = client.chat.completions.calls[1]["messages"]
+    assert any(m.get("role") == "tool" and m.get("tool_call_id") == "call_calc" for m in msgs2)
+    # third request contains tool result for call_search
+    msgs3 = client.chat.completions.calls[2]["messages"]
+    assert any(m.get("role") == "tool" and m.get("tool_call_id") == "call_search" for m in msgs3)
+    assert result["usage"]["total_tokens"] == 10
+
+
+def test_live_agent_timeout_classified():
+    agent = LiveAgent(name="live", client=FakeErrorClient(TimeoutError("timed out")))
+    agent.config.api_key = "test-key"
+    result = asyncio.run(agent.run("hi"))
+    assert result["status"] == "error"
+    assert result["error_type"] == "timeout"
+
+
+def test_live_agent_auth_error_classified():
+    agent = LiveAgent(name="live", client=FakeErrorClient(Exception("401 Unauthorized invalid api key")))
+    agent.config.api_key = "test-key"
+    result = asyncio.run(agent.run("hi"))
+    assert result["status"] == "error"
+    assert result["error_type"] == "authentication_error"
+
+
+def test_live_agent_connection_error_captured():
+    agent = LiveAgent(name="live", client=FakeErrorClient(ConnectionError("connection failed")))
+    agent.config.api_key = "test-key"
+    result = asyncio.run(agent.run("hi"))
+    assert result["status"] == "error"
+    assert result["error_type"] != "complete"
+    assert "connection failed" in result["error"].lower()
+
+
+def test_live_agent_missing_credentials_no_mock_fallback():
+    agent = LiveAgent(name="live")
+    agent.config.api_key = ""
+    result = asyncio.run(agent.run("hello"))
+    assert result["mode"] == "live"
+    assert result["status"] == "error"
+    assert result["error_type"] == "configuration_error"
