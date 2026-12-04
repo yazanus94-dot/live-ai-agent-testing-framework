@@ -30,4 +30,7 @@ jobs:
       - name: Ruff format check
         run: ruff format --check src tests app.py
       - name: Run pytest
+        env:
+          OTEL_SDK_DISABLED: "true"
         run: pytest -q
+
