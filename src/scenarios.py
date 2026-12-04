@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 class TestScenario:
     """Represents a single test scenario."""
 
+    __test__ = False  # prevent pytest from collecting this model as a test class
+
     name: str
     description: str
     priority: int  # Lower number = higher priority
