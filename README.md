@@ -1,56 +1,102 @@
-# 🤖 Live AI Agent Testing Framework
+# Live AI Agent Testing Framework
 
-A professional-grade testing framework for evaluating AI agents using OpenAI-compatible APIs with mock agent support.
+A practical framework for evaluating AI agents that use OpenAI-compatible chat-completions APIs, including native tool calling, safety/negative scenario assertions, reliability checks, and JSON/HTML reporting.
 
-## Features
+## Project layout (actual)
 
-- ✅ **Live Agent Execution** - Real API calls to OpenAI or compatible providers
-- ✅ **Mock Agent Mode** - Run tests offline without API keys
-- ✅ **30+ Test Scenarios** - Comprehensive test coverage
-- ✅ **Multi-step Workflow Testing** - Verify complex agent behaviors
-- ✅ **Prompt Injection Detection** - Security evaluation
-- ✅ **Regression & Baseline Comparison** - Track performance over time
-- ✅ **JSON & HTML Reports** - Professional reporting
-- ✅ **Latency & Token Tracking** - Performance metrics
+```
+.
+├── app.py                 # FastAPI HTTP API (health, scenarios, run-test)
+├── pyproject.toml         # Packaging + pytest/ruff/coverage config
+├── pytest.ini             # Pytest config (testpaths, asyncio mode, timeout)
+├── requirements.txt       # Runtime + dev dependencies
+├── LICENSE                # MIT
+├── src/
+│   ├── agent.py           # LiveAgent + MockAgent (structured tool calling)
+│   ├── cli.py             # agent-test console entry point
+│   ├── config.py          # Environment-based configuration
+│   ├── mock_agent.py      # Legacy mock tool implementations
+│   ├── reports.py         # JSON/HTML report generation
+│   ├── scenarios.py       # Scenario registry and definitions
+│   ├── test_runner.py     # Execution, tool validation, evaluation
+│   └── agent_engine/      # Reserved for future engine adapters
+├── tests/                 # Pytest suite (offline, mocked API)
+└── docs/                  # Additional documentation
+```
 
-## Quick Start
+## Installation
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run all tests (mock mode by default)
-pytest tests/
-
-# Run with real API (set OPENAI_API_KEY in .env)
-export OPENAI_API_KEY=your_key_here
-pytest tests/ --live
+pip install -e ".[dev]"
 ```
 
-## Architecture
+## Mock execution (no API key)
 
+```bash
+agent-test run --mock-mode
 ```
-live-ai-agent-testing-framework/
-├── src/
-│   ├── __init__.py
-│   ├── agent_engine/
-│   │   ├── __init__.py
-│   │   ├── base.py          # Abstract agent interface
-│   │   ├── openai_agent.py  # OpenAI API implementation
-│   │   └── mock_agent.py    # Offline mock agent
-│   ├── config.py            # Configuration management
-│   └── tools/               # Tool registration & execution
-├── tests/
-│   ├── unit/                # Unit tests
-│   └── integration/         # Integration tests
-├── artifacts/               # Test reports
-├── docs/                    # Documentation
-├── .github/workflows/       # CI/CD pipelines
-├── requirements.txt
-├── setup.py
-└── pytest.ini
+
+## Live execution (requires credentials)
+
+PowerShell:
+
+```powershell
+$env:OPENAI_API_KEY = "sk-..."
+agent-test run --live-api
 ```
+
+Bash:
+
+```bash
+export OPENAI_API_KEY="sk-..."
+agent-test run --live-api
+```
+
+If `--live-api` is used without `OPENAI_API_KEY`, the CLI exits with a configuration error and does not fall back to mock execution.
+
+## Scenario selection and reports
+
+```bash
+# List scenarios
+agent-test ci scenarios
+
+# Run a subset
+agent-test run --mock-mode --scenarios basic_greeting simple_math
+```
+
+Reports are written to `test_results/` (JSON + HTML) and can be generated via the API or CLI.
+
+## FastAPI service
+
+```bash
+uvicorn app:app --reload
+```
+
+Endpoints:
+
+- `GET /` - service metadata
+- `GET /health` - health + live-credential status
+- `GET /scenarios` - list registered scenarios (optional `category` filter)
+- `POST /run-test` - execute scenarios (mock or live)
+
+Interactive docs: `http://localhost:8000/docs`
+
+## Testing and CI
+
+```bash
+ruff check src tests app.py
+ruff format --check src tests app.py
+pytest -q
+```
+
+CI runs on Python 3.10, 3.11, and 3.12 with Ruff lint/format checks and the full pytest suite.
+
+## Mock vs real API limitations
+
+- Mock mode is deterministic and offline; token usage is reported as unavailable (`null`) rather than fabricated.
+- Live mode requires valid `OPENAI_API_KEY`; actual token/latency/model metadata is captured only when the API returns it.
+- No real provider API call is performed by the default test suite.
 
 ## License
 
-MIT License
+MIT

@@ -1,0 +1,42 @@
+{
+  "version": "0.1.0",
+  "generated_at": "2026-12-04T19:40:00+00:00",
+  "agent_type": "MockAgent",
+  "mock_mode": true,
+  "summary": {
+    "pass_rate": 100.0,
+    "total_scenarios": 1,
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "total_duration_seconds": 0.012,
+    "avg_latency_ms": 12.34,
+    "max_latency_ms": 12.34,
+    "min_latency_ms": 12.34,
+    "tool_calls_count": 1
+  },
+  "scenarios": [
+    {
+      "name": "simple_math",
+      "status": "pass",
+      "duration_ms": 12.34,
+      "latency_ms": 12.34,
+      "output": "Calculation complete. The result number is 42.",
+      "tool_calls": [
+        {
+          "id": "mock_calculator_1",
+          "name": "calculator",
+          "arguments": {"expression": "2+2"},
+          "result": 4,
+          "error": null,
+          "duration_ms": 4.12
+        }
+      ],
+      "token_count": null,
+      "mode": "mock",
+      "model": "mock",
+      "error_type": null,
+      "message": "Scenario passed"
+    }
+  ]
+}
