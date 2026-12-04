@@ -1,4 +1,4 @@
-﻿import os
+import os
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
@@ -178,4 +178,3 @@ async def run_test(payload: RunTestRequest):
         "results": results,
         "reports": _serialize_item(reports) if reports is not None else None,
     }
-
