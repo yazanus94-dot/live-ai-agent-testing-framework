@@ -1,3 +1,10 @@
+import os
+
+os.environ.setdefault("OTEL_SDK_DISABLED", "true")
+os.environ.setdefault("OTEL_TRACES_EXPORTER", "none")
+os.environ.setdefault("OTEL_METRICS_EXPORTER", "none")
+os.environ.setdefault("OTEL_LOGS_EXPORTER", "none")
+
 from fastapi.testclient import TestClient
 
 from app import app
@@ -14,8 +21,7 @@ def test_health():
 def test_scenarios():
     r = client.get("/scenarios")
     assert r.status_code == 200
-    body = r.json()
-    assert body["count"] == 34
+    assert r.json()["count"] == 34
 
 
 def test_run_test_mock_subset():
@@ -38,8 +44,6 @@ def test_run_test_invalid_payload_422():
 
 
 def test_run_test_live_missing_credentials_400():
-    import os
-
     old = os.environ.pop("OPENAI_API_KEY", None)
     try:
         r = client.post("/run-test", json={"use_mock": False, "scenario_names": ["basic_greeting"]})
@@ -51,11 +55,9 @@ def test_run_test_live_missing_credentials_400():
 
 
 def test_run_test_reports_actual_failure_outcome():
-    # pick a scenario that requires a tool but mock agent won't call it unless prompted
     r = client.post("/run-test", json={"use_mock": True, "scenario_names": ["simple_math"], "max_parallel": 1})
     assert r.status_code == 200
     body = r.json()
     assert body["summary"]["total_scenarios"] == 1
-    # should not be reported as passed when required tool is missing
     assert body["summary"]["failed"] == 1 or body["summary"]["errors"] == 1
     assert body["results"][0]["status"] in ("fail", "error")
