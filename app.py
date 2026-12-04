@@ -1,4 +1,4 @@
-import os
+﻿import os
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
@@ -14,6 +14,11 @@ app = FastAPI(
     title="Live AI Agent Testing Framework",
     version="0.1.0",
     description="HTTP API for inspecting registered agent test scenarios and running evaluations.",
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+    },
 )
 
 TMP_REPORTS_DIR = Path("/tmp/test_results")
@@ -173,3 +178,4 @@ async def run_test(payload: RunTestRequest):
         "results": results,
         "reports": _serialize_item(reports) if reports is not None else None,
     }
+
