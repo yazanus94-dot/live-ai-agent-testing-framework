@@ -5,51 +5,49 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "live-ai-agent-testing-framework"
 version = "0.1.0"
-description = "Comprehensive framework for testing live AI agents with tool-calling, safety evaluation, and reliability testing"
+description = "Framework for testing AI agents with structured tool-calling, safety evaluation, and reporting"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name = "Live AI Agent Testing Framework Team", email = "team@liveaiagent.dev"}]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Testing",
-]
+authors = [{name = "Yazan Al-Jabari"}]
 dependencies = [
     "fastapi>=0.100.0",
     "openai>=1.0.0",
     "python-dotenv>=1.0.0",
-    "pytest>=7.4.0",
-    "pytest-asyncio>=0.23.0",
     "httpx>=0.25.0",
     "pydantic>=2.0.0",
     "jinja2>=3.1.0",
-    "requests>=2.31.0",
+    "uvicorn>=0.23.0",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.0.0",
+    "pytest-timeout>=2.0.0",
     "ruff>=0.1.0",
-    "mypy>=1.8.0",
 ]
-
-[project.urls]
-"Homepage" = "https://github.com/yazanus94-dot/live-ai-agent-testing-framework"
-"Bug Tracker" = "https://github.com/yazanus94-dot/live-ai-agent-testing-framework/issues"
-"Documentation" = "https://github.com/yazanus94-dot/live-ai-agent-testing-framework/blob/main/docs/DEVELOPMENT.md"
 
 [project.scripts]
 agent-test = "src.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["*"]
-exclude = ["src"]
+[tool.setuptools]
+packages = ["src", "src.agent_engine", "src.agent_engine.tools"]
 
-[tool.vercel]
-entrypoint = "app:app"
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short --cov=src --cov-report=term-missing --cov-report=html:artifacts/coverage"
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "strict"
+timeout = 300
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]

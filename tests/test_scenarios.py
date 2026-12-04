@@ -1,4 +1,4 @@
-﻿from src.mock_agent import get_mock_tools
+from src.mock_agent import get_mock_tools
 from src.scenarios import ALL_SCENARIOS, ScenarioRegistry, get_scenario_count, register_all_scenarios
 
 

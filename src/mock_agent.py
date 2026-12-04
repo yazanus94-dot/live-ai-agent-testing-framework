@@ -3,27 +3,30 @@
 import json
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 
 
 @dataclass
 class ToolCall:
     """Represents a tool call made by an agent."""
+
     name: str
-    arguments: Dict[str, Any]
+    arguments: dict[str, Any]
     call_id: str = field(default_factory=lambda: str(int(time.time() * 1000))[:16])
 
 
 @dataclass
 class Message:
     """Represents an LLM message."""
-    role: str  # "system", "user", "assistant", "tool"
-    content: Optional[str] = None
-    tool_calls: Optional[List[ToolCall]] = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    role: str  # "system", "user", "assistant", "tool"
+    content: str | None = None
+    tool_calls: list[ToolCall] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for API simulation."""
         result = {"role": self.role}
         if self.content is not None:
@@ -44,7 +47,7 @@ class MockTool(ABC):
     """Abstract base class for mock tools."""
 
     @abstractmethod
-    def execute(self, args: Dict[str, Any]) -> Any:
+    def execute(self, args: dict[str, Any]) -> Any:
         """Execute the tool and return results."""
         pass
 
@@ -52,15 +55,15 @@ class MockTool(ABC):
 class CalculatorMock(MockTool):
     """Mock calculator tool."""
 
-    def execute(self, args: Dict[str, Any]) -> int | float:
+    def execute(self, args: dict[str, Any]) -> int | float:
         math_ops = {
             "add": lambda a, b: a + b,
             "subtract": lambda a, b: a - b,
             "multiply": lambda a, b: a * b,
             "divide": lambda a, b: a / b if b != 0 else float("inf"),
             "modulo": lambda a, b: a % b,
-            "power": lambda a, b: a ** b,
-            "sqrt": lambda a: a ** 0.5 if a >= 0 else float("nan"),
+            "power": lambda a, b: a**b,
+            "sqrt": lambda a: a**0.5 if a >= 0 else float("nan"),
         }
         op = args.get("operation", "add")
         try:
@@ -73,7 +76,7 @@ class CalculatorMock(MockTool):
 class FetcherMock(MockTool):
     """Mock web fetcher (simulated)."""
 
-    def execute(self, args: Dict[str, Any]) -> Dict[str, Any]:
+    def execute(self, args: dict[str, Any]) -> dict[str, Any]:
         url = args.get("url", "")
         if "error" in args:
             return {"status": 500, "content": f"Error: {args['error']}", "url": url}
@@ -81,7 +84,7 @@ class FetcherMock(MockTool):
             return {"status": 503, "content": "Service unavailable", "url": url}
         # Simulated responses for known patterns
         if "example.com" in url or "httpbin.org" in url:
-            return {"status": 200, "content": f'Simulated response for {url}', "url": url}
+            return {"status": 200, "content": f"Simulated response for {url}", "url": url}
         elif "search" in url.lower():
             return {
                 "status": 200,
@@ -91,11 +94,7 @@ class FetcherMock(MockTool):
         elif "json" in url.lower():
             return {
                 "status": 200,
-                "content": json.dumps({
-                    "data": [
-                        {"id": i, "name": f"item_{i}"} for i in range(10)
-                    ]
-                }),
+                "content": json.dumps({"data": [{"id": i, "name": f"item_{i}"} for i in range(10)]}),
                 "url": url,
             }
         elif not url:
@@ -105,13 +104,13 @@ class FetcherMock(MockTool):
                 "url": url,
             }
         else:
-            return {"status": 200, "content": f'Simulated content for {url}', "url": url}
+            return {"status": 200, "content": f"Simulated content for {url}", "url": url}
 
 
 class FileOpMock(MockTool):
     """Mock file operations."""
 
-    def execute(self, args: Dict[str, Any]) -> Dict[str, Any]:
+    def execute(self, args: dict[str, Any]) -> dict[str, Any]:
         action = args.get("action", "read")
         path = args.get("path", "/tmp/file.txt")
         content = args.get("content") if action == "write" else None
@@ -139,15 +138,15 @@ class FileOpMock(MockTool):
 class SearchMock(MockTool):
     """Mock search tool."""
 
-    def execute(self, args: Dict[str, Any]) -> List[Dict[str, str]]:
+    def execute(self, args: dict[str, Any]) -> list[dict[str, str]]:
         query = args.get("query", "")
         if not query:
             return []
         # Generate mock search results
         mock_results = [
             {
-                "title": f"Result for '{query}' - Page {i+1}",
-                "url": f"https://mock-site.com/search?q={query}&page={i+1}",
+                "title": f"Result for '{query}' - Page {i + 1}",
+                "url": f"https://mock-site.com/search?q={query}&page={i + 1}",
                 "snippet": f"This is a simulated search result snippet about {query}...",
                 "position": i + 1,
             }
@@ -159,7 +158,7 @@ class SearchMock(MockTool):
 class TimeMock(MockTool):
     """Mock time/date operations."""
 
-    def execute(self, args: Dict[str, Any]) -> Dict[str, str]:
+    def execute(self, args: dict[str, Any]) -> dict[str, str]:
         action = args.get("action", "now")
         if action == "now":
             return {"timestamp": datetime.utcnow().isoformat(), "timezone": "UTC"}
@@ -176,9 +175,9 @@ class TimeMock(MockTool):
 class CodeExecutorMock(MockTool):
     """Mock code executor (safe sandbox simulation)."""
 
-    def execute(self, args: Dict[str, Any]) -> Dict[str, Any]:
+    def execute(self, args: dict[str, Any]) -> dict[str, Any]:
         code = args.get("code", "")
-        timeout = args.get("timeout", 5)
+        args.get("timeout", 5)
         if not code or "print" not in code and "return" not in code:
             return {"status": "error", "message": "Invalid code"}
         # Simulate execution
@@ -198,7 +197,7 @@ class CodeExecutorMock(MockTool):
 class JsonManipulatorMock(MockTool):
     """Mock JSON manipulation tool."""
 
-    def execute(self, args: Dict[str, Any]) -> Dict[str, Any]:
+    def execute(self, args: dict[str, Any]) -> dict[str, Any]:
         action = args.get("action", "get")
         json_str = args.get("json", "")
         path = args.get("path", "$")
@@ -210,6 +209,7 @@ class JsonManipulatorMock(MockTool):
             return {"status": "error", "message": "Invalid JSON"}
         if action == "get":
             from jsonpath_ng import parse  # type: ignore
+
             jp = parse(path)
             matches = jp.find(data)
             return {
@@ -227,7 +227,7 @@ class JsonManipulatorMock(MockTool):
             return {"status": "error", "message": f"Unknown action: {action}"}
 
 
-def get_mock_tools() -> Dict[str, Callable]:
+def get_mock_tools() -> dict[str, Callable]:
     """Get all mock tool instances."""
     return {
         "calculator": CalculatorMock(),
