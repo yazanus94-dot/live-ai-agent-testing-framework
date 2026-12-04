@@ -147,6 +147,7 @@ def _default_tools() -> list[ToolDefinition]:
 
 
 class TestRunner:
+    __test__ = False
     """Main test runner for agent evaluation."""
 
     def __init__(
@@ -420,6 +421,20 @@ async def run_tests_mock_mode() -> dict[str, Any]:
 
     agent = MockAgent(name="Test Agent", instructions="You are a helpful test agent.")
     runner = TestRunner(agent, mock_mode=True)
+    result = await runner.run_all_scenarios(max_parallel=2)
+    reports = runner.generate_report()
+    return result, reports
+
+
+async def run_tests_live_mode() -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run tests with a live OpenAI-compatible agent (requires configured API key)."""
+    from .agent import LiveAgent
+
+    agent = LiveAgent(name="Live Agent", instructions="You are a helpful AI assistant.")
+    # Will raise clear error when missing key during execution; we check early for clarity.
+    if not agent.config.api_key:
+        raise RuntimeError("Missing OPENAI_API_KEY. Configure credentials for live mode or use --mock-mode.")
+    runner = TestRunner(agent, mock_mode=False)
     result = await runner.run_all_scenarios(max_parallel=2)
     reports = runner.generate_report()
     return result, reports
