@@ -91,6 +91,20 @@ pytest -q
 
 CI runs on Python 3.10, 3.11, and 3.12 with Ruff lint/format checks and the full pytest suite.
 
+Local verification after adding the CLI and usage-metadata regression tests
+(Python 3.12, Windows):
+
+```text
+ruff check: passed
+ruff format --check: passed
+pytest: 37 passed
+```
+
+The CLI now forces UTF-8 output when the console uses a legacy code page, so
+emoji status output cannot crash `--live-api` validation on Windows. The test
+suite also asserts that an API response without usage metadata reports
+`usage: null` instead of invented zero counts.
+
 ## Mock vs real API limitations
 
 - Mock mode is deterministic and offline; token usage is reported as unavailable (`null`) rather than fabricated.

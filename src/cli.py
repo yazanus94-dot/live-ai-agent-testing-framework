@@ -241,8 +241,20 @@ async def ci_command(args):
     return result, {"json": str(json_path), "html": str(html_path)}
 
 
+def _ensure_utf8_output() -> None:
+    """Avoid UnicodeEncodeError on consoles that default to a legacy code page."""
+    for stream in (sys.stdout, sys.stderr):
+        encoding = getattr(stream, "encoding", None)
+        if encoding and encoding.lower().replace("-", "") != "utf8":
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, OSError, ValueError):
+                pass
+
+
 def main():
     """Main entry point."""
+    _ensure_utf8_output()
     args = parse_args()
 
     if not args.command:

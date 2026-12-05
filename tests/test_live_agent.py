@@ -55,6 +55,24 @@ def test_live_agent_mocked_api_simple_response():
     assert result["latency_ms"] >= 0
 
 
+def test_live_agent_absent_usage_metadata_stays_null():
+    # A provider that omits usage must not be reported as zero tokens.
+    response = SimpleNamespace(
+        choices=[SimpleNamespace(message=_msg(content="ok"))],
+        usage=None,
+        model="gpt-no-usage",
+    )
+    client = FakeClient([response])
+    agent = LiveAgent(name="live", client=client)
+    agent.config.api_key = "test-key"
+
+    result = asyncio.run(agent.run("hello"))
+
+    assert result["status"] == "complete"
+    assert result["content"] == "ok"
+    assert result["usage"] is None
+
+
 def test_live_agent_structured_tool_calling_multi_step():
     # First response asks for a tool call, second gives final answer.
     tool_call = SimpleNamespace(
