@@ -1,7 +1,6 @@
-﻿"""Configuration management for the testing framework."""
+"""Configuration management for the testing framework."""
 
 import os
-from typing import Dict
 
 
 class Config:
@@ -16,7 +15,9 @@ class Config:
 
     DEFAULT_API_BASES = {
         "default": os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1"),
-        "azure": None if not os.getenv("AZURE_ENDPOINT") else os.getenv("AZURE_ENDPOINT").rstrip("/") + "/openai/deployments/{deploy_name}",
+        "azure": None
+        if not os.getenv("AZURE_ENDPOINT")
+        else os.getenv("AZURE_ENDPOINT").rstrip("/") + "/openai/deployments/{deploy_name}",
     }
 
     DEFAULT_HEADERS = {
@@ -67,7 +68,7 @@ class Config:
         """Set API base URL."""
         self._api_base = value
 
-    def headers(self) -> Dict[str, str]:
+    def headers(self) -> dict[str, str]:
         """Get request headers."""
         return {
             "Authorization": f"Bearer {self.api_key}",

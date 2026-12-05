@@ -1,21 +1,22 @@
-﻿"""Tests for configuration module."""
+"""Tests for configuration module."""
 
 import os
 from unittest.mock import patch
-
-import pytest
 
 from src.config import Config
 
 
 def test_config_load_with_env():
     """Test config loads from environment variables."""
-    with patch.dict(os.environ, {
-        "OPENAI_API_KEY": "test-key-123",
-        "MODEL_NAME": "gpt-4o-mini",
-        "TEMPERATURE": "0.5",
-        "MAX_TOKENS": "500",
-    }):
+    with patch.dict(
+        os.environ,
+        {
+            "OPENAI_API_KEY": "test-key-123",
+            "MODEL_NAME": "gpt-4o-mini",
+            "TEMPERATURE": "0.5",
+            "MAX_TOKENS": "500",
+        },
+    ):
         config = Config.load()
 
         assert config.api_key == "test-key-123"
@@ -46,9 +47,12 @@ def test_config_model_property():
 
 def test_config_headers():
     """Test headers generation."""
-    with patch.dict(os.environ, {
-        "OPENAI_API_KEY": "test-api-key",
-    }):
+    with patch.dict(
+        os.environ,
+        {
+            "OPENAI_API_KEY": "test-api-key",
+        },
+    ):
         config = Config.load()
         headers = config.headers()
 

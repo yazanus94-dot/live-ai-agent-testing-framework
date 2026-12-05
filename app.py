@@ -1,7 +1,6 @@
 import os
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
-from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -15,17 +14,22 @@ app = FastAPI(
     title="Live AI Agent Testing Framework",
     version="0.1.0",
     description="HTTP API for inspecting registered agent test scenarios and running evaluations.",
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+    },
 )
 
 TMP_REPORTS_DIR = Path("/tmp/test_results")
 
 
 class RunTestRequest(BaseModel):
-    scenario_names: Optional[List[str]] = Field(
+    scenario_names: list[str] | None = Field(
         default=None,
         description="Optional list of scenario names to run; runs all registered scenarios if omitted.",
     )
-    category: Optional[str] = Field(
+    category: str | None = Field(
         default=None,
         description="Optional category filter (e.g., functional, safety, performance, reliability).",
     )
@@ -41,9 +45,9 @@ class RunTestRequest(BaseModel):
 
 
 def _resolve_scenario_names(
-    scenario_names: Optional[List[str]] = None,
-    category: Optional[str] = None,
-) -> tuple[List[str], int]:
+    scenario_names: list[str] | None = None,
+    category: str | None = None,
+) -> tuple[list[str], int]:
     all_scenarios = register_all_scenarios().get_all()
     allowed_names = set(scenario_names) if scenario_names else None
     target_category = category.lower().strip() if category else None
@@ -96,7 +100,7 @@ async def health():
 
 
 @app.get("/scenarios")
-async def list_scenarios(category: Optional[str] = None):
+async def list_scenarios(category: str | None = None):
     scenarios = register_all_scenarios().get_all()
     if category:
         target = category.lower().strip()
